@@ -1,5 +1,7 @@
 # hardhat (development version)
 
+* `mold()` no longer misinterprets arithmetic operators inside function calls on the LHS of a formula (such as `Surv(time / 365, status)` or `I(x / 2)`) as interaction terms (#241).
+
 # hardhat 1.4.4
 
 * `delete_response()` now will also work with R >= 4.7, where `stats::delete.response()` removes the `"dataClasses"` entry of the response itself (#306).

@@ -541,6 +541,49 @@ test_that("LHS of the formula won't misinterpret `::` as an interaction (#174)",
   expect_identical(ncol(out$outcomes), 2L)
 })
 
+test_that("LHS of the formula allows arithmetic inside function calls (#241)", {
+  bp <- default_formula_blueprint(indicators = "none")
+
+  out_div <- mold(I(num_1 / 2) ~ num_3, example_train, blueprint = bp)
+  expect_identical(colnames(out_div$outcomes), "I(num_1/2)")
+  expect_equal(as.numeric(out_div$outcomes[[1]]), example_train$num_1 / 2)
+  forged_div <- forge(example_test, out_div$blueprint, outcomes = TRUE)
+  expect_equal(as.numeric(forged_div$outcomes[[1]]), example_test$num_1 / 2)
+
+  out_multi <- mold(
+    cbind(num_1 / 2, num_2 * 3) + log(num_1^2) ~ num_3,
+    example_train,
+    blueprint = bp
+  )
+  expect_identical(
+    colnames(out_multi$outcomes),
+    c(
+      "cbind(num_1/2, num_2 * 3).1",
+      "cbind(num_1/2, num_2 * 3).2",
+      "log(num_1^2)"
+    )
+  )
+  expect_equal(out_multi$outcomes[[1]], example_train$num_1 / 2)
+  expect_equal(out_multi$outcomes[[2]], example_train$num_2 * 3)
+  expect_equal(out_multi$outcomes[[3]], log(example_train$num_1^2))
+
+  out_parens <- mold((I(num_1 / 2)) ~ num_3, example_train, blueprint = bp)
+  expect_equal(as.numeric(out_parens$outcomes[[1]]), example_train$num_1 / 2)
+
+  expect_error(
+    mold((num_1 / num_2) ~ num_3, example_train),
+    "Interaction terms can't be specified on the LHS"
+  )
+  expect_error(
+    mold(I(num_1 / 2) + num_1:num_2 ~ num_3, example_train),
+    "Interaction terms can't be specified on the LHS"
+  )
+  expect_error(
+    mold(num_1 - num_2:num_3 ~ num_3, example_train),
+    "Interaction terms can't be specified on the LHS"
+  )
+})
+
 test_that("original predictor and outcome classes are recorded", {
   bp <- default_formula_blueprint(composition = "dgCMatrix")
   x1 <- mold(log(num_1) ~ log(num_2), example_train)
