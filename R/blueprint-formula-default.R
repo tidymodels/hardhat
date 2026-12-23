@@ -1182,6 +1182,12 @@ expr_check_no_interactions <- function(expr, error_call) {
     cli::cli_abort(message, call = error_call)
   }
 
+  # Only formula operators (`+`, `-`, `(`) expose inner interaction operators
+  # to `terms()`; regular calls like `I()` or `Surv()` do not (#241).
+  if (!is_call(expr, name = c("+", "-", "("))) {
+    return(invisible(NULL))
+  }
+
   expr <- expr[-1L]
 
   for (i in seq_along(expr)) {
